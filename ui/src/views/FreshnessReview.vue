@@ -25,6 +25,7 @@ import { utils } from "@halo-dev/ui-shared";
 import { computed, onMounted, ref } from "vue";
 import { freshnessApi } from "@/api";
 import LinkReportModal from "@/components/LinkReportModal.vue";
+import ScheduleStatusBar from "@/components/ScheduleStatusBar.vue";
 import {
   CYCLE_SOURCE_LABELS,
   STATUS_LABELS,
@@ -270,6 +271,8 @@ async function batchCheck() {
         <span class="freshness-stat__label">篇含失效連結</span>
       </div>
     </div>
+
+    <ScheduleStatusBar :can-manage="canManage" @finished="load" />
 
     <VCard :body-class="['!p-0']">
       <template #header>

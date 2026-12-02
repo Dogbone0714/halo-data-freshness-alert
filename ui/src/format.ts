@@ -27,11 +27,23 @@ export function formatDate(value: string | null | undefined): string {
   return value.slice(0, 10).replace(/-/g, "/");
 }
 
-export function formatDateTime(value: string | null | undefined): string {
+export function formatDateTime(value: string | null | undefined, timeZone?: string): string {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString("zh-TW", { hour12: false });
+  const options: Intl.DateTimeFormatOptions = {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  };
+  try {
+    return d.toLocaleString("zh-TW", timeZone ? { ...options, timeZone } : options);
+  } catch {
+    return d.toLocaleString("zh-TW", options);
+  }
 }
 
 export function describeDue(f: FreshnessResult): string {

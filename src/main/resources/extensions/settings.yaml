@@ -119,3 +119,81 @@ spec:
           label: 單一連結逾時（秒）
           value: 10
           min: 1
+        - $formkit: select
+          name: scheduleFrequency
+          label: 排程自動檢查
+          value: weekly
+          options:
+            - label: 關閉
+              value: "off"
+            - label: 每天
+              value: daily
+            - label: 每週一
+              value: weekly
+            - label: 每月 1 日
+              value: monthly
+          help: 依「基本設定」的時區執行；結果會顯示在後台「待複查文章」。
+        - $formkit: select
+          name: scheduleHour
+          label: 執行時段
+          value: "3"
+          options:
+            - { label: "00:00", value: "0" }
+            - { label: "01:00", value: "1" }
+            - { label: "02:00", value: "2" }
+            - { label: "03:00", value: "3" }
+            - { label: "04:00", value: "4" }
+            - { label: "05:00", value: "5" }
+            - { label: "06:00", value: "6" }
+            - { label: "07:00", value: "7" }
+            - { label: "08:00", value: "8" }
+            - { label: "09:00", value: "9" }
+            - { label: "10:00", value: "10" }
+            - { label: "11:00", value: "11" }
+            - { label: "12:00", value: "12" }
+            - { label: "13:00", value: "13" }
+            - { label: "14:00", value: "14" }
+            - { label: "15:00", value: "15" }
+            - { label: "16:00", value: "16" }
+            - { label: "17:00", value: "17" }
+            - { label: "18:00", value: "18" }
+            - { label: "19:00", value: "19" }
+            - { label: "20:00", value: "20" }
+            - { label: "21:00", value: "21" }
+            - { label: "22:00", value: "22" }
+            - { label: "23:00", value: "23" }
+        - $formkit: select
+          name: scheduleScope
+          label: 排程檢查範圍
+          value: published
+          options:
+            - label: 所有已發布文章
+              value: published
+            - label: 只檢查已過期與即將到期的文章
+              value: attention
+    - group: notify
+      label: 失效連結通知
+      formSchema:
+        - $formkit: checkbox
+          name: enabled
+          label: 自動檢查發現失效連結時發送站內通知
+          value: true
+          help: 排程檢查與「立即檢查全站」會發送；單篇手動檢查不會。收件者可在個人中心的通知設定中關閉或改用 Email。
+        - $formkit: select
+          name: mode
+          label: 通知時機
+          value: newOnly
+          options:
+            - label: 只在發現「新的」失效連結時通知（建議）
+              value: newOnly
+            - label: 每次檢查只要有失效連結就通知
+              value: always
+        - $formkit: checkbox
+          name: notifyOwner
+          label: 通知文章作者
+          value: true
+        - $formkit: text
+          name: users
+          label: 另外通知的使用者
+          help: 填使用者名稱（不是顯示名稱），多位以逗號分隔，例如 admin,editor。
+

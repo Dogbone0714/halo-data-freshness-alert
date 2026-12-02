@@ -51,3 +51,27 @@ export interface ListResponse {
   today: string;
   items: PostFreshnessItem[];
 }
+
+export interface LinkCheckRunState {
+  anchorAt?: string | null;
+  lastRunAt?: string | null;
+  lastFinishedAt?: string | null;
+  trigger?: "schedule" | "manual" | null;
+  checkedPosts?: number | null;
+  postsWithBroken?: number | null;
+  brokenLinks?: number | null;
+  warnLinks?: number | null;
+  notified?: number | null;
+  error?: string | null;
+}
+
+export interface LinkCheckStatus {
+  enabled: boolean;
+  frequency: "OFF" | "DAILY" | "WEEKLY" | "MONTHLY";
+  hour: number;
+  scope: "PUBLISHED" | "ATTENTION";
+  zoneId: string;
+  running: boolean;
+  nextRunAt?: string | null;
+  last?: LinkCheckRunState | null;
+}

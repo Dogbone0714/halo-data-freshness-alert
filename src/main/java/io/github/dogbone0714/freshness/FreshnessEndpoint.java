@@ -13,6 +13,7 @@ import org.springframework.web.reactive.function.server.ServerResponse;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
+import io.github.dogbone0714.freshness.link.LinkCheckScheduler;
 import run.halo.app.core.extension.endpoint.CustomEndpoint;
 import run.halo.app.extension.GroupVersion;
 
@@ -25,9 +26,11 @@ public class FreshnessEndpoint implements CustomEndpoint {
     public static final String GROUP = "console.api.freshness.dogbone0714.github.io";
 
     private final FreshnessService service;
+    private final LinkCheckScheduler scheduler;
 
-    public FreshnessEndpoint(FreshnessService service) {
+    public FreshnessEndpoint(FreshnessService service, LinkCheckScheduler scheduler) {
         this.service = service;
+        this.scheduler = scheduler;
     }
 
     public record MarkReviewedRequest(String date) {}
@@ -39,6 +42,11 @@ public class FreshnessEndpoint implements CustomEndpoint {
                 .POST("/posts/{name}/mark-reviewed", this::markReviewed)
                 .POST("/posts/{name}/check-links", this::checkLinks)
                 .GET("/posts/{name}/link-report", this::linkReport)
+                .GET("/link-checks/-/status", request ->
+                        scheduler.status().flatMap(status -> ServerResponse.ok().bodyValue(status)))
+                .POST("/link-checks/-/run", request -> scheduler.triggerNow()
+                        ? ServerResponse.accepted().build()
+                        : ServerResponse.status(HttpStatus.CONFLICT).build())
                 .build();
     }
 

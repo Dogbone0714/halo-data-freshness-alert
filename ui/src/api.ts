@@ -1,5 +1,5 @@
 import { axiosInstance } from "@halo-dev/api-client";
-import type { LinkReport, ListResponse, PostFreshnessItem } from "./types";
+import type { LinkCheckStatus, LinkReport, ListResponse, PostFreshnessItem } from "./types";
 
 const BASE = "/apis/console.api.freshness.dogbone0714.github.io/v1alpha1";
 
@@ -26,5 +26,16 @@ export const freshnessApi = {
       `${BASE}/posts/${encodeURIComponent(name)}/link-report`,
     );
     return data;
+  },
+  async scheduleStatus(): Promise<LinkCheckStatus> {
+    const { data } = await axiosInstance.get<LinkCheckStatus>(`${BASE}/link-checks/-/status`);
+    return data;
+  },
+  /** 立即在背景執行完整檢查；回傳 false 表示已有檢查在執行中。 */
+  async runScheduleNow(): Promise<boolean> {
+    const res = await axiosInstance.post(`${BASE}/link-checks/-/run`, null, {
+      validateStatus: (s) => s === 202 || s === 409,
+    });
+    return res.status === 202;
   },
 };
