@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { VButton, VEmpty, VLoading, VModal, VSpace, VStatusDot } from "@halo-dev/components";
-import { computed, ref } from "vue";
+import { VButton, VEmpty, VLoading, VSpace, VStatusDot } from "@halo-dev/components";
+import FreshnessDialog from "./FreshnessDialog.vue";
+import { computed } from "vue";
 import type { LinkCheckLevel, LinkReport } from "@/types";
 import { formatDateTime } from "@/format";
 
@@ -22,8 +23,6 @@ const LEVEL_STATE: Record<LinkCheckLevel, "success" | "warning" | "error"> = {
   WARN: "warning",
   BROKEN: "error",
 };
-// Halo 2.27 的 VModal：不傳 visible 時於 mount 自動開啟，以 close() 播放關閉動畫後觸發 @close
-const modal = ref<{ close: () => void } | null>(null);
 
 const ORDER: Record<LinkCheckLevel, number> = { BROKEN: 0, WARN: 1, OK: 2 };
 
@@ -33,7 +32,7 @@ const sorted = computed(() =>
 </script>
 
 <template>
-  <VModal ref="modal" :width="860" :title="`連結檢查：${title}`" @close="emit('close')">
+  <FreshnessDialog :width="860" :title="`連結檢查：${title}`" @close="emit('close')">
     <VLoading v-if="loading" />
     <template v-else-if="report">
       <p class="freshness-report__meta">
@@ -60,10 +59,12 @@ const sorted = computed(() =>
               <a :href="r.url" target="_blank" rel="noopener noreferrer">{{ r.url }}</a>
               <div v-if="r.finalUrl" class="freshness-report__redirect">→ 轉址至 {{ r.finalUrl }}</div>
             </td>
-            <td class="freshness-report__code">
-              <span v-if="r.statusCode">HTTP {{ r.statusCode }}</span>
-              <span v-if="r.error" class="freshness-report__error">{{ r.error }}</span>
-              <span class="freshness-report__ms">{{ r.durationMs }} ms</span>
+            <td>
+              <div class="freshness-report__code">
+                <span v-if="r.statusCode">HTTP {{ r.statusCode }}</span>
+                <span v-if="r.error" class="freshness-report__error">{{ r.error }}</span>
+                <span class="freshness-report__ms">{{ r.durationMs }} ms</span>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -76,10 +77,10 @@ const sorted = computed(() =>
         <VButton v-if="canManage" type="secondary" :loading="loading" @click="emit('recheck')">
           重新檢查
         </VButton>
-        <VButton @click="modal?.close()">關閉</VButton>
+        <VButton @click="emit('close')">關閉</VButton>
       </VSpace>
     </template>
-  </VModal>
+  </FreshnessDialog>
 </template>
 
 <style scoped>

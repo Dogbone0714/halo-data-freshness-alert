@@ -14,7 +14,6 @@ import {
   VEntityContainer,
   VEntityField,
   VLoading,
-  VModal,
   VPageHeader,
   VSpace,
   VStatusDot,
@@ -26,6 +25,7 @@ import { computed, onMounted, ref } from "vue";
 import { freshnessApi } from "@/api";
 import LinkReportModal from "@/components/LinkReportModal.vue";
 import ScheduleStatusBar from "@/components/ScheduleStatusBar.vue";
+import FreshnessDialog from "@/components/FreshnessDialog.vue";
 import {
   CYCLE_SOURCE_LABELS,
   STATUS_LABELS,
@@ -122,8 +122,6 @@ function editorRoute(item: PostFreshnessItem) {
 
 // ---- 標記已複查 ----
 const dateModal = ref<{ item: PostFreshnessItem; date: string } | null>(null);
-const dateModalRef = ref<{ close: () => void } | null>(null);
-
 function openDateModal(item: PostFreshnessItem) {
   dateModal.value = { item, date: item.freshness.verifiedDate ?? today.value ?? todayString() };
 }
@@ -163,7 +161,7 @@ async function submitDateModal() {
     Toast.warning("請選擇日期");
     return;
   }
-  dateModalRef.value?.close();
+  closeDateModal();
   await markReviewed(item, date);
 }
 
@@ -381,22 +379,16 @@ async function batchCheck() {
     </VCard>
   </div>
 
-  <VModal
-    v-if="dateModal"
-    ref="dateModalRef"
-    :width="420"
-    title="指定資料確認日"
-    @close="closeDateModal"
-  >
+  <FreshnessDialog v-if="dateModal" :width="420" title="指定資料確認日" @close="closeDateModal">
     <p class="freshness-modal__hint">「{{ dateModal.item.title }}」最後一次核對官方資料的日期：</p>
     <input v-model="dateModal.date" type="date" class="freshness-modal__date" :max="today || undefined" />
     <template #footer>
       <VSpace>
         <VButton type="secondary" @click="submitDateModal">儲存</VButton>
-        <VButton @click="dateModalRef?.close()">取消</VButton>
+        <VButton @click="closeDateModal">取消</VButton>
       </VSpace>
     </template>
-  </VModal>
+  </FreshnessDialog>
 
   <LinkReportModal
     v-if="reportModal"
