@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.util.retry.Retry;
 import run.halo.app.extension.ConfigMap;
+import run.halo.app.extension.ExtensionUtil;
 import run.halo.app.extension.Metadata;
 import run.halo.app.extension.ReactiveExtensionClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -33,8 +34,13 @@ public class LinkReportStore {
         this.client = client;
     }
 
+    /** 讀取時忽略刪除中的 ConfigMap（Halo 的刪除需等 finalizer 完成）。 */
+    private Mono<ConfigMap> fetchActive(String name) {
+        return client.fetch(ConfigMap.class, name).filter(c -> !ExtensionUtil.isDeleted(c));
+    }
+
     public Mono<Map<String, LinkReport>> findAll() {
-        return client.fetch(ConfigMap.class, CONFIG_MAP_NAME)
+        return fetchActive(CONFIG_MAP_NAME)
                 .map(configMap -> {
                     var result = new HashMap<String, LinkReport>();
                     if (configMap.getData() != null) {
@@ -51,7 +57,7 @@ public class LinkReportStore {
     }
 
     public Mono<LinkReport> find(String postName) {
-        return client.fetch(ConfigMap.class, CONFIG_MAP_NAME)
+        return fetchActive(CONFIG_MAP_NAME)
                 .mapNotNull(configMap -> configMap.getData() == null ? null : configMap.getData().get(postName))
                 .mapNotNull(this::read);
     }
@@ -61,7 +67,7 @@ public class LinkReportStore {
     }
 
     public Mono<LinkCheckRunState> getState() {
-        return client.fetch(ConfigMap.class, STATE_CONFIG_MAP_NAME)
+        return fetchActive(STATE_CONFIG_MAP_NAME)
                 .mapNotNull(configMap -> configMap.getData() == null ? null : configMap.getData().get(STATE_KEY))
                 .mapNotNull(json -> {
                     try {

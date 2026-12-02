@@ -11,6 +11,7 @@ package io.github.dogbone0714.freshness.link;
  * @param postsWithBroken 含失效連結的文章數
  * @param brokenLinks 失效連結總數
  * @param warnLinks 待人工確認連結總數
+ * @param notified 發送通知的文章數
  * @param error 執行失敗時的錯誤訊息
  */
 public record LinkCheckRunState(
@@ -22,13 +23,14 @@ public record LinkCheckRunState(
         Integer postsWithBroken,
         Integer brokenLinks,
         Integer warnLinks,
+        Integer notified,
         String error) {
 
     public static LinkCheckRunState anchored(String anchorAt) {
-        return new LinkCheckRunState(anchorAt, null, null, null, null, null, null, null, null);
+        return new LinkCheckRunState(anchorAt, null, null, null, null, null, null, null, null, null);
     }
 
     public LinkCheckRunState started(String at, String trigger) {
-        return new LinkCheckRunState(anchorAt, at, null, trigger, null, null, null, null, null);
+        return new LinkCheckRunState(anchorAt, at, null, trigger, null, null, null, null, null, null);
     }
 }

@@ -61,6 +61,7 @@ export interface LinkCheckRunState {
   postsWithBroken?: number | null;
   brokenLinks?: number | null;
   warnLinks?: number | null;
+  notified?: number | null;
   error?: string | null;
 }
 

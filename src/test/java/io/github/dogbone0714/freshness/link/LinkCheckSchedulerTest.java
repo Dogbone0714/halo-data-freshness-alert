@@ -34,7 +34,7 @@ class LinkCheckSchedulerTest {
     @Test
     void basisPrefersLastRun() {
         var state = new LinkCheckRunState("2026-01-01T00:00:00Z", "2026-06-01T00:00:00Z", null, "schedule",
-                null, null, null, null, null);
+                null, null, null, null, null, null);
         assertThat(LinkCheckScheduler.basis(state)).isEqualTo(Instant.parse("2026-06-01T00:00:00Z"));
         assertThat(LinkCheckScheduler.basis(LinkCheckRunState.anchored("2026-01-01T00:00:00Z")))
                 .isEqualTo(Instant.parse("2026-01-01T00:00:00Z"));

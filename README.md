@@ -47,6 +47,17 @@
   - 上次執行時間存在 ConfigMap `data-freshness-alert-link-check-state`：Halo 重新啟動不會重跑；停機錯過的排程恢復後只補跑一次
 - 後台文章列表也會顯示每篇文章的「資料確認日」
 
+### 4. 失效連結站內通知
+排程檢查（以及「立即檢查全站」）發現失效連結時，會發送 Halo 站內通知：
+
+> 文章《行動工商憑證申辦教學》有 2 個新的失效連結
+> - 勞動部舊頁面：https://www.mol.gov.tw/…（HTTP 404）
+
+- 預設**只在發現新的失效連結時通知**（與上次檢查相比），同一個壞掉的連結不會每週重複通知；也可改成每次都通知
+- 收件者：文章作者（預設開啟），另可指定其他使用者名稱；作者本人不會因同時被指定而收到兩次
+- 收件者可在「個人中心 → 通知配置 →『文章出現失效連結』」自行關閉，或在設定好郵件後改收 Email
+- 「待複查」只算 403、SSL 等需人工確認的情況，不會觸發通知；單篇手動檢查也不會發送通知
+
 ### 權限
 在「用戶 → 角色」中可指派：
 - **待複查文章查看**：檢視清單與連結報告
@@ -59,6 +70,7 @@
 | 讀者端提示 | 顯示時機、位置、三種提示文字、預設補充說明 |
 | 分類週期 | 依分類指定週期 |
 | 連結檢查 | 是否只檢查官方網域、官方網域清單、逾時秒數、排程頻率、執行時段、排程檢查範圍 |
+| 失效連結通知 | 是否發送、通知時機（只通知新的／每次）、通知文章作者、另外通知的使用者 |
 
 ## 開發
 
@@ -91,10 +103,11 @@ src/main/java/.../freshness/
   FreshnessPostContentHandler 讀者端插入提示
   FreshnessHeadProcessor    注入提示樣式
   FreshnessEndpoint/Service 後台 API
-  link/                     連結擷取、檢查、報告保存、排程（LinkCheckScheduler）
+  link/                     連結擷取、檢查、報告保存、排程（LinkCheckScheduler）、通知（BrokenLinkNotifier）
 src/main/resources/extensions/
   annotation-setting.yaml   文章元數據欄位
   settings.yaml             外掛設定表單
   role-templates.yaml       權限
+  notification.yaml         通知類型與通知範本
 ui/src/                     後台頁面（Vue 3）
 ```

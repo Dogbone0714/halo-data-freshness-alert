@@ -171,3 +171,29 @@ spec:
               value: published
             - label: 只檢查已過期與即將到期的文章
               value: attention
+    - group: notify
+      label: 失效連結通知
+      formSchema:
+        - $formkit: checkbox
+          name: enabled
+          label: 自動檢查發現失效連結時發送站內通知
+          value: true
+          help: 排程檢查與「立即檢查全站」會發送；單篇手動檢查不會。收件者可在個人中心的通知設定中關閉或改用 Email。
+        - $formkit: select
+          name: mode
+          label: 通知時機
+          value: newOnly
+          options:
+            - label: 只在發現「新的」失效連結時通知（建議）
+              value: newOnly
+            - label: 每次檢查只要有失效連結就通知
+              value: always
+        - $formkit: checkbox
+          name: notifyOwner
+          label: 通知文章作者
+          value: true
+        - $formkit: text
+          name: users
+          label: 另外通知的使用者
+          help: 填使用者名稱（不是顯示名稱），多位以逗號分隔，例如 admin,editor。
+

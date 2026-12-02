@@ -61,7 +61,7 @@ public class FreshnessService {
     }
 
     /** 排程檢查的目標文章：已發布、未設為不需提醒，並依範圍篩選。 */
-    public Flux<String> scheduledTargets(FreshnessSettings settings) {
+    public Flux<Post> scheduledTargets(FreshnessSettings settings) {
         var today = LocalDate.now(settings.zoneId());
         return activePosts()
                 .filter(Post::isPublished)
@@ -73,8 +73,7 @@ public class FreshnessService {
                     return settings.schedule().scope() == FreshnessSettings.ScheduleScope.PUBLISHED
                             || status == FreshnessStatus.EXPIRED
                             || status == FreshnessStatus.DUE_SOON;
-                })
-                .map(FreshnessService::name);
+                });
     }
 
     public Mono<ListResponse> list() {

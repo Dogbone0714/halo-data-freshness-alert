@@ -18,7 +18,7 @@ class FreshnessEvaluatorTest {
         return new FreshnessSettings(d.enabled(), 12, fallback, 30, d.zoneId(), d.displayMode(),
                 d.position(), d.expiredTemplate(), d.dueSoonTemplate(), d.freshTemplate(), d.defaultNote(),
                 categoryCycles, d.officialOnly(), d.officialDomains(), d.timeoutSeconds(),
-                d.schedule());
+                d.schedule(), d.notification());
     }
 
     @Test

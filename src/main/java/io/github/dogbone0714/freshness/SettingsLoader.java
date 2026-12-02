@@ -45,6 +45,7 @@ public class SettingsLoader {
         var notice = groups.get("notice");
         var categories = groups.get("categories");
         var links = groups.get("links");
+        var notify = groups.get("notify");
 
         var fallback = "publishTime".equals(text(basic, "fallbackDate", "none"))
                 ? FreshnessSettings.FallbackDate.PUBLISH_TIME
@@ -110,7 +111,16 @@ public class SettingsLoader {
                         Math.min(23, Math.max(0, integer(links, "scheduleHour", d.schedule().hour()))),
                         "attention".equals(text(links, "scheduleScope", "published"))
                                 ? FreshnessSettings.ScheduleScope.ATTENTION
-                                : FreshnessSettings.ScheduleScope.PUBLISHED));
+                                : FreshnessSettings.ScheduleScope.PUBLISHED),
+                new FreshnessSettings.Notify(
+                        bool(notify, "enabled", d.notification().enabled()),
+                        !"always".equals(text(notify, "mode", "newOnly")),
+                        bool(notify, "notifyOwner", d.notification().notifyOwner()),
+                        Arrays.stream(text(notify, "users", "").split("[,，\\s]+"))
+                                .map(String::trim)
+                                .filter(StringUtils::hasText)
+                                .distinct()
+                                .toList()));
     }
 
     private static ZoneId zone(String value, ZoneId fallback) {

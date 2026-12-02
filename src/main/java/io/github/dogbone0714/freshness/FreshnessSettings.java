@@ -23,7 +23,8 @@ public record FreshnessSettings(
         boolean officialOnly,
         List<String> officialDomains,
         int timeoutSeconds,
-        Schedule schedule) {
+        Schedule schedule,
+        Notify notification) {
 
     public static final String DEFAULT_EXPIRED_TEMPLATE =
             "本文資料整理於 {verifiedMonth}，已超過 {cycleMonths} 個月，{note}";
@@ -68,6 +69,16 @@ public record FreshnessSettings(
         }
     }
 
+    /**
+     * 失效連結通知設定。
+     *
+     * @param enabled 是否發送
+     * @param newOnly 只在發現新的失效連結時通知
+     * @param notifyOwner 通知文章作者
+     * @param users 另外通知的使用者名稱
+     */
+    public record Notify(boolean enabled, boolean newOnly, boolean notifyOwner, List<String> users) {}
+
     public enum FallbackDate {
         NONE,
         PUBLISH_TIME
@@ -102,6 +113,7 @@ public record FreshnessSettings(
                 true,
                 List.of("gov.tw", "edu.tw"),
                 10,
-                new Schedule(Frequency.WEEKLY, 3, ScheduleScope.PUBLISHED));
+                new Schedule(Frequency.WEEKLY, 3, ScheduleScope.PUBLISHED),
+                new Notify(true, true, true, List.of()));
     }
 }

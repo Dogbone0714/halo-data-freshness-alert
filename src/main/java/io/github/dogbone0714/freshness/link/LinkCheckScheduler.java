@@ -33,14 +33,19 @@ public class LinkCheckScheduler implements InitializingBean, DisposableBean {
     private final SettingsLoader settingsLoader;
     private final FreshnessService freshnessService;
     private final LinkReportStore store;
+    private final BrokenLinkNotifier notifier;
     private final AtomicBoolean running = new AtomicBoolean(false);
     private Disposable ticker;
 
     public LinkCheckScheduler(
-            SettingsLoader settingsLoader, FreshnessService freshnessService, LinkReportStore store) {
+            SettingsLoader settingsLoader,
+            FreshnessService freshnessService,
+            LinkReportStore store,
+            BrokenLinkNotifier notifier) {
         this.settingsLoader = settingsLoader;
         this.freshnessService = freshnessService;
         this.store = store;
+        this.notifier = notifier;
     }
 
     /** 提供給後台顯示的狀態。 */
@@ -138,32 +143,57 @@ public class LinkCheckScheduler implements InitializingBean, DisposableBean {
         return store.getState()
                 .defaultIfEmpty(LinkCheckRunState.anchored(startedAt.toString()))
                 .flatMap(state -> store.saveState(state.started(startedAt.toString(), trigger)))
-                .flatMap(started -> freshnessService.scheduledTargets(settings)
-                        // 一次一篇，避免同時對官方網站送出太多請求
-                        .concatMap(name -> freshnessService.checkLinks(name).onErrorResume(e -> {
-                            log.warn("Link check failed for post {}", name, e);
-                            return Mono.empty();
-                        }))
-                        .collectList()
-                        .map(reports -> new LinkCheckRunState(
+                .flatMap(started -> freshnessService.scheduledTargets(settings).collectList()
+                        .flatMap(posts -> {
+                            var owners = posts.stream()
+                                    .map(p -> p.getSpec().getOwner())
+                                    .filter(java.util.Objects::nonNull)
+                                    .collect(java.util.stream.Collectors.toSet());
+                            var sync = notifier.syncSubscriptions(settings.notification(), owners)
+                                    .onErrorResume(e -> {
+                                        log.warn("Failed to sync broken link notification subscriptions", e);
+                                        return Mono.empty();
+                                    });
+                            // 一次一篇，避免同時對官方網站送出太多請求
+                            return sync.thenMany(Flux.fromIterable(posts))
+                                    .concatMap(post -> checkOne(settings, post.getMetadata().getName()))
+                                    .collectList();
+                        })
+                        .map(results -> new LinkCheckRunState(
                                 started.anchorAt(),
                                 started.lastRunAt(),
                                 Instant.now().toString(),
                                 trigger,
-                                reports.size(),
-                                (int) reports.stream().filter(r -> r.broken() > 0).count(),
-                                reports.stream().mapToInt(LinkReport::broken).sum(),
-                                reports.stream().mapToInt(LinkReport::warn).sum(),
+                                results.size(),
+                                (int) results.stream().filter(r -> r.report().broken() > 0).count(),
+                                results.stream().mapToInt(r -> r.report().broken()).sum(),
+                                results.stream().mapToInt(r -> r.report().warn()).sum(),
+                                (int) results.stream().filter(CheckOutcome::notified).count(),
                                 null))
                         .onErrorResume(e -> Mono.just(new LinkCheckRunState(
                                 started.anchorAt(), started.lastRunAt(), Instant.now().toString(), trigger,
-                                null, null, null, null, e.getMessage())))
+                                null, null, null, null, null, e.getMessage())))
                         .flatMap(store::saveState))
                 .doOnNext(state -> log.info(
-                        "Finished {} link check: {} posts, {} with broken links, took {}",
-                        trigger, state.checkedPosts(), state.postsWithBroken(),
+                        "Finished {} link check: {} posts, {} with broken links, {} notified, took {}",
+                        trigger, state.checkedPosts(), state.postsWithBroken(), state.notified(),
                         Duration.between(startedAt, Instant.now())))
                 .doFinally(signal -> running.set(false));
+    }
+
+    record CheckOutcome(LinkReport report, boolean notified) {}
+
+    private Mono<CheckOutcome> checkOne(FreshnessSettings settings, String postName) {
+        return store.find(postName)
+                .map(java.util.Optional::of)
+                .defaultIfEmpty(java.util.Optional.empty())
+                .flatMap(previous -> freshnessService.checkLinks(postName)
+                        .flatMap(report -> notifier.notifyIfNeeded(settings.notification(), previous.orElse(null), report)
+                                .map(notified -> new CheckOutcome(report, notified))))
+                .onErrorResume(e -> {
+                    log.warn("Link check failed for post {}", postName, e);
+                    return Mono.empty();
+                });
     }
 
     static Instant basis(LinkCheckRunState state) {

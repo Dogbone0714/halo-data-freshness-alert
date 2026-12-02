@@ -1,0 +1,80 @@
+apiVersion: notification.halo.run/v1alpha1
+kind: ReasonType
+metadata:
+  name: data-freshness-broken-links
+  annotations:
+    rbac.authorization.halo.run/ui-permissions: |
+      [ "plugin:data-freshness-alert:view" ]
+spec:
+  displayName: "文章出現失效連結"
+  description: "資料時效提醒外掛自動檢查連結時，若發現文章中的官方連結失效（404、找不到網站、逾時等），會通知文章作者與外掛設定中指定的使用者。"
+  properties:
+    - name: postName
+      type: string
+      description: "文章 metadata.name"
+    - name: postOwner
+      type: string
+      description: "文章作者的使用者名稱"
+    - name: postTitle
+      type: string
+    - name: postUrl
+      type: string
+    - name: reviewUrl
+      type: string
+      description: "後台「待複查文章」頁面網址"
+    - name: brokenCount
+      type: string
+      description: "失效連結總數"
+    - name: newBrokenCount
+      type: string
+      description: "本次新發現的失效連結數"
+    - name: brokenLinksText
+      type: string
+      description: "失效連結清單（純文字）"
+    - name: brokenLinks
+      type: array
+      optional: true
+      description: "失效連結清單，每項包含 url、text、reason"
+---
+apiVersion: notification.halo.run/v1alpha1
+kind: NotificationTemplate
+metadata:
+  name: template-data-freshness-broken-links
+spec:
+  reasonSelector:
+    reasonType: data-freshness-broken-links
+    language: default
+  template:
+    title: "文章《[(${postTitle})]》有 [(${newBrokenCount})] 個新的失效連結"
+    rawBody: |
+      [(${subscriber.displayName})] 你好：
+
+      連結自動檢查發現文章《[(${postTitle})]》中有 [(${brokenCount})] 個失效連結（本次新發現 [(${newBrokenCount})] 個）：
+
+      [(${brokenLinksText})]
+
+      文章：[(${postUrl})]
+      前往複查：[(${reviewUrl})]
+    htmlBody: |
+      <div class="notification-content">
+        <div class="head">
+          <p class="honorific" th:text="|${subscriber.displayName} 你好：|"></p>
+        </div>
+        <div class="body">
+          <p>
+            連結自動檢查發現文章
+            <a th:href="${postUrl}" target="_blank" th:text="|《${postTitle}》|"></a>
+            中有 <strong th:text="${brokenCount}"></strong> 個失效連結（本次新發現
+            <strong th:text="${newBrokenCount}"></strong> 個）：
+          </p>
+          <pre th:if="${brokenLinks == null}" th:text="${brokenLinksText}"></pre>
+          <ul th:if="${brokenLinks != null}">
+            <li th:each="link : ${brokenLinks}">
+              <span th:if="${link['text'] != null and link['text'] != ''}" th:text="|${link['text']}：|"></span>
+              <a th:href="${link['url']}" target="_blank" th:text="${link['url']}"></a>
+              <span th:text="|（${link['reason']}）|"></span>
+            </li>
+          </ul>
+          <p><a th:href="${reviewUrl}" target="_blank">前往「待複查文章」處理</a></p>
+        </div>
+      </div>

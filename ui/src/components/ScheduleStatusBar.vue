@@ -57,6 +57,7 @@ const summary = computed(() => {
   const parts = [`${last.checkedPosts} 篇`];
   parts.push(last.postsWithBroken ? `${last.postsWithBroken} 篇有失效連結` : "無失效連結");
   if (last.warnLinks) parts.push(`${last.warnLinks} 個待確認`);
+  if (last.notified) parts.push(`已通知 ${last.notified} 篇`);
   return `${when}（${how}）・${parts.join("・")}`;
 });
 </script>
