@@ -1,0 +1,121 @@
+apiVersion: v1alpha1
+kind: Setting
+metadata:
+  name: data-freshness-alert-settings
+spec:
+  forms:
+    - group: basic
+      label: 基本設定
+      formSchema:
+        - $formkit: checkbox
+          name: enabled
+          label: 在文章頁顯示資料時效提醒
+          value: true
+        - $formkit: number
+          name: defaultCycleMonths
+          label: 預設建議複查週期（月）
+          help: 文章與分類都沒有指定週期時使用；填 0 代表預設不提醒。
+          value: 12
+          min: 0
+          validation: required
+        - $formkit: select
+          name: fallbackDate
+          label: 未填「資料確認日」時
+          value: none
+          options:
+            - label: 不判斷（列入後台「未設定」清單）
+              value: none
+            - label: 以文章發布時間代替
+              value: publishTime
+        - $formkit: number
+          name: dueSoonDays
+          label: 即將到期提前天數
+          help: 距離複查日少於此天數時，後台清單標示為「即將到期」。
+          value: 30
+          min: 0
+        - $formkit: text
+          name: zoneId
+          label: 時區
+          value: Asia/Taipei
+          help: 用來判斷「今天」的日期，例如 Asia/Taipei。
+    - group: notice
+      label: 讀者端提示
+      formSchema:
+        - $formkit: select
+          name: displayMode
+          label: 何時顯示提示
+          value: expired
+          options:
+            - label: 只在過期時顯示
+              value: expired
+            - label: 過期與即將到期時顯示
+              value: expiredOrDueSoon
+            - label: 一律顯示（未過期時顯示資料確認日）
+              value: always
+        - $formkit: select
+          name: position
+          label: 顯示位置
+          value: top
+          options:
+            - label: 文章頂端
+              value: top
+            - label: 文章底部
+              value: bottom
+            - label: 頂端與底部
+              value: both
+        - $formkit: textarea
+          name: expiredTemplate
+          label: 過期提示文字
+          value: "本文資料整理於 {verifiedMonth}，已超過 {cycleMonths} 個月，{note}"
+          help: 可用變數：{verifiedDate}、{verifiedMonth}、{cycleMonths}、{nextReviewDate}、{elapsedMonths}、{note}（文章未填補充說明時使用下方「預設補充說明」）。可使用簡單 HTML。
+        - $formkit: textarea
+          name: dueSoonTemplate
+          label: 即將到期提示文字
+          value: "本文資料整理於 {verifiedMonth}，即將屆滿 {cycleMonths} 個月複查週期，{note}"
+        - $formkit: textarea
+          name: freshTemplate
+          label: 一般提示文字（未過期）
+          value: "資料確認日：{verifiedDate}（建議每 {cycleMonths} 個月複查）"
+        - $formkit: text
+          name: defaultNote
+          label: 預設補充說明
+          value: 請以官方最新公告為準。
+          help: 文章未填「時效提示補充說明」時，{note} 會使用這段文字。
+    - group: categories
+      label: 分類週期
+      formSchema:
+        - $formkit: repeater
+          name: rules
+          label: 依分類設定建議複查週期
+          help: 例如「創業」6 個月、「特選」12 個月。文章屬於多個分類時取最短週期；文章本身的設定優先。
+          value: []
+          children:
+            - $formkit: categorySelect
+              name: category
+              label: 分類
+              validation: required
+            - $formkit: number
+              name: cycleMonths
+              label: 複查週期（月）
+              value: 12
+              min: 0
+              validation: required
+    - group: links
+      label: 連結檢查
+      formSchema:
+        - $formkit: checkbox
+          name: officialOnly
+          label: 只檢查官方網域的連結
+          value: true
+        - $formkit: textarea
+          name: officialDomains
+          label: 官方網域（一行一個）
+          value: |-
+            gov.tw
+            edu.tw
+          help: 以結尾比對，例如 gov.tw 會符合 www.mol.gov.tw。
+        - $formkit: number
+          name: timeoutSeconds
+          label: 單一連結逾時（秒）
+          value: 10
+          min: 1

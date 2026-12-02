@@ -1,0 +1,34 @@
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
+  name: data-freshness-alert-post-annotations
+spec:
+  targetRef:
+    group: content.halo.run
+    kind: Post
+  formSchema:
+    - $formkit: date
+      name: freshness-verified-date
+      label: 資料確認日
+      help: 最後一次核對官方資料的日期（資料時效提醒外掛）。
+    - $formkit: select
+      name: freshness-review-cycle
+      label: 建議複查週期
+      value: ""
+      options:
+        - label: 依分類／全站預設
+          value: ""
+        - label: 3 個月
+          value: "3"
+        - label: 6 個月
+          value: "6"
+        - label: 12 個月
+          value: "12"
+        - label: 24 個月
+          value: "24"
+        - label: 不需要提醒
+          value: "0"
+    - $formkit: text
+      name: freshness-note
+      label: 時效提示補充說明
+      help: 取代提示文字中的 {note}，例如「請以勞動部最新公告為準。」；留空則使用外掛設定的預設說明。

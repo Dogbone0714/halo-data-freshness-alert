@@ -1,0 +1,19 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionDefinition
+metadata:
+  name: data-freshness-alert-post-content-handler
+spec:
+  className: io.github.dogbone0714.freshness.FreshnessPostContentHandler
+  extensionPointName: reactive-post-content-handler
+  displayName: "資料時效提醒"
+  description: "在過期文章的內容頂端加入資料時效提示。"
+---
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionDefinition
+metadata:
+  name: data-freshness-alert-head-processor
+spec:
+  className: io.github.dogbone0714.freshness.FreshnessHeadProcessor
+  extensionPointName: template-head-processor
+  displayName: "資料時效提醒樣式"
+  description: "在文章頁加入資料時效提示的樣式。"

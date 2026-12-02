@@ -1,0 +1,21 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: Plugin
+metadata:
+  name: data-freshness-alert
+spec:
+  enabled: true
+  requires: ">=2.27.0"
+  author:
+    name: dogbone0714
+    website: https://github.com/dogbone0714
+  logo: logo.svg
+  homepage: https://github.com/dogbone0714/halo-data-freshness-alert#readme
+  repo: https://github.com/dogbone0714/halo-data-freshness-alert
+  issues: https://github.com/dogbone0714/halo-data-freshness-alert/issues
+  displayName: "資料時效提醒"
+  description: "為文章設定「資料確認日」與「建議複查週期」，過期自動在文章頂端顯示提醒，並提供後台「待複查文章」清單與官方連結檢查。"
+  license:
+    - name: "GPL-3.0"
+      url: "https://github.com/dogbone0714/halo-data-freshness-alert/blob/main/LICENSE"
+  settingName: data-freshness-alert-settings
+  configMapName: data-freshness-alert-configmap

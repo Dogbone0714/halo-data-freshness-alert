@@ -1,0 +1,33 @@
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: role-template-data-freshness-alert-view
+  labels:
+    halo.run/role-template: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "資料時效提醒"
+    rbac.authorization.halo.run/display-name: "待複查文章查看"
+    rbac.authorization.halo.run/ui-permissions: |
+      ["plugin:data-freshness-alert:view"]
+rules:
+  - apiGroups: ["console.api.freshness.dogbone0714.github.io"]
+    resources: ["posts", "posts/link-report"]
+    verbs: ["get", "list"]
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: role-template-data-freshness-alert-manage
+  labels:
+    halo.run/role-template: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "資料時效提醒"
+    rbac.authorization.halo.run/display-name: "待複查文章管理"
+    rbac.authorization.halo.run/ui-permissions: |
+      ["plugin:data-freshness-alert:manage"]
+    rbac.authorization.halo.run/dependencies: |
+      ["role-template-data-freshness-alert-view"]
+rules:
+  - apiGroups: ["console.api.freshness.dogbone0714.github.io"]
+    resources: ["posts/mark-reviewed", "posts/check-links"]
+    verbs: ["create"]
