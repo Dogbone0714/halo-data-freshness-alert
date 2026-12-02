@@ -17,5 +17,17 @@ class LinkCheckerTest {
         var ssl = new IOException(new SSLHandshakeException("PKIX path building failed"));
         assertThat(LinkChecker.has(ssl, javax.net.ssl.SSLException.class)).isTrue();
         assertThat(LinkChecker.describe(ssl)).startsWith("SSL 憑證驗證失敗");
+        assertThat(LinkChecker.levelOf(ssl)).isEqualTo(LinkCheckLevel.WARN);
+
+        assertThat(LinkChecker.levelOf(dns)).isEqualTo(LinkCheckLevel.BROKEN);
+        assertThat(LinkChecker.levelOf(new IOException(new java.net.ConnectException("refused"))))
+                .isEqualTo(LinkCheckLevel.BROKEN);
+    }
+
+    @Test
+    void treatsTimeoutAsNeedsManualCheck() {
+        var timeout = new IOException(new java.net.http.HttpConnectTimeoutException("connect timed out"));
+        assertThat(LinkChecker.levelOf(timeout)).isEqualTo(LinkCheckLevel.WARN);
+        assertThat(LinkChecker.describe(timeout)).startsWith("逾時");
     }
 }

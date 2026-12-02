@@ -18,8 +18,12 @@ import reactor.core.publisher.Mono;
 @Component
 public class LinkChecker {
 
-    private static final String USER_AGENT =
-            "Mozilla/5.0 (compatible; HaloDataFreshnessAlert/1.0; +https://www.halo.run)";
+    /**
+     * 使用一般瀏覽器的 User-Agent：不少政府網站的 WAF 會對看起來像爬蟲的請求直接丟包（不回應），
+     * 結果就是檢查端只看到「逾時」。
+     */
+    static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            + "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
     private static final Set<Integer> WARN_CODES = Set.of(401, 403, 405, 406, 429, 999);
     private static final int CONCURRENCY = 4;
 
@@ -27,6 +31,8 @@ public class LinkChecker {
 
     public LinkChecker() {
         this.httpClient = HttpClient.newBuilder()
+                // 部分網站（舊版 IIS、F5 等負載平衡器）與 Java 的 HTTP/2 協商後會卡住不回應，固定使用 HTTP/1.1
+                .version(HttpClient.Version.HTTP_1_1)
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .connectTimeout(Duration.ofSeconds(10))
                 .proxy(ProxySelector.getDefault())
@@ -88,9 +94,25 @@ public class LinkChecker {
     }
 
     private LinkCheckResult toErrorResult(LinkExtractor.Link link, Throwable e, long ms) {
-        // 台灣政府網站常見中繼憑證不完整：瀏覽器可自動補齊，但 Java 會驗證失敗，因此列為「待人工確認」
-        var level = has(e, javax.net.ssl.SSLException.class) ? LinkCheckLevel.WARN : LinkCheckLevel.BROKEN;
-        return new LinkCheckResult(link.url(), link.text(), level, null, null, describe(e), ms);
+        return new LinkCheckResult(link.url(), link.text(), levelOf(e), null, null, describe(e), ms);
+    }
+
+    /**
+     * 只有能確定連結已失效的錯誤（例如找不到主機、連線被拒）才列為失效。
+     * <ul>
+     *   <li>SSL：台灣政府網站常見中繼憑證不完整，瀏覽器可自動補齊但 Java 會驗證失敗。</li>
+     *   <li>逾時：常見原因是網站只允許台灣 IP、或擋掉機房 IP，瀏覽器開得了不代表伺服器連得到。</li>
+     * </ul>
+     * 這兩種都列為「待人工確認」。
+     */
+    static LinkCheckLevel levelOf(Throwable e) {
+        return has(e, javax.net.ssl.SSLException.class) || isTimeout(e) ? LinkCheckLevel.WARN : LinkCheckLevel.BROKEN;
+    }
+
+    static boolean isTimeout(Throwable e) {
+        return has(e, java.net.http.HttpTimeoutException.class)
+                || has(e, java.util.concurrent.TimeoutException.class)
+                || has(e, java.net.SocketTimeoutException.class);
     }
 
     static boolean has(Throwable e, Class<? extends Throwable> type) {
@@ -103,8 +125,8 @@ public class LinkChecker {
     }
 
     static String describe(Throwable e) {
-        if (has(e, java.net.http.HttpTimeoutException.class) || has(e, java.util.concurrent.TimeoutException.class)) {
-            return "逾時";
+        if (isTimeout(e)) {
+            return "逾時：伺服器沒有回應（網站可能只允許台灣 IP 或阻擋機房 IP，請用瀏覽器確認）";
         }
         if (has(e, java.net.UnknownHostException.class) || has(e, java.nio.channels.UnresolvedAddressException.class)) {
             return "找不到主機（DNS 查無此網域）";
