@@ -23,7 +23,8 @@ class SettingsLoaderTest {
                         {"rules":[{"category":"a","cycleMonths":6},{"category":"a","cycleMonths":3},
                                   {"category":"b","cycleMonths":"12"}]}"""),
                 "links", mapper.readTree("""
-                        {"officialOnly":false,"officialDomains":"gov.tw\\n .edu.tw \\n","timeoutSeconds":5}"""));
+                        {"officialOnly":false,"officialDomains":"gov.tw\\n .edu.tw \\n","timeoutSeconds":5,
+                         "scheduleFrequency":"daily","scheduleHour":"30","scheduleScope":"attention"}"""));
         var s = SettingsLoader.parse(groups);
         assertThat(s.enabled()).isFalse();
         assertThat(s.defaultCycleMonths()).isEqualTo(6);
@@ -37,6 +38,10 @@ class SettingsLoaderTest {
         assertThat(s.officialOnly()).isFalse();
         assertThat(s.officialDomains()).containsExactly("gov.tw", "edu.tw");
         assertThat(s.timeoutSeconds()).isEqualTo(5);
+        assertThat(s.schedule().frequency()).isEqualTo(FreshnessSettings.Frequency.DAILY);
+        assertThat(s.schedule().hour()).isEqualTo(23);
+        assertThat(s.schedule().scope()).isEqualTo(FreshnessSettings.ScheduleScope.ATTENTION);
+        assertThat(s.schedule().cron()).isEqualTo("0 0 23 * * *");
     }
 
     @Test

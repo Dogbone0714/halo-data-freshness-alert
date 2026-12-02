@@ -22,7 +22,8 @@ public record FreshnessSettings(
         Map<String, Integer> categoryCycles,
         boolean officialOnly,
         List<String> officialDomains,
-        int timeoutSeconds) {
+        int timeoutSeconds,
+        Schedule schedule) {
 
     public static final String DEFAULT_EXPIRED_TEMPLATE =
             "本文資料整理於 {verifiedMonth}，已超過 {cycleMonths} 個月，{note}";
@@ -30,6 +31,42 @@ public record FreshnessSettings(
             "本文資料整理於 {verifiedMonth}，即將屆滿 {cycleMonths} 個月複查週期，{note}";
     public static final String DEFAULT_NOTE = "請以官方最新公告為準。";
     public static final String DEFAULT_FRESH_TEMPLATE = "資料確認日：{verifiedDate}（建議每 {cycleMonths} 個月複查）";
+
+    /** 排程自動檢查連結的頻率。 */
+    public enum Frequency {
+        OFF,
+        DAILY,
+        WEEKLY,
+        MONTHLY
+    }
+
+    /** 排程檢查的文章範圍。 */
+    public enum ScheduleScope {
+        /** 所有已發布文章（不含「不需提醒」）。 */
+        PUBLISHED,
+        /** 只檢查已過期與即將到期的文章。 */
+        ATTENTION
+    }
+
+    /**
+     * 排程設定。
+     *
+     * @param frequency 頻率
+     * @param hour 執行時段（0-23，依設定的時區）
+     * @param scope 檢查範圍
+     */
+    public record Schedule(Frequency frequency, int hour, ScheduleScope scope) {
+
+        /** 轉成 Spring cron（秒 分 時 日 月 週）；關閉時回傳 null。 */
+        public String cron() {
+            return switch (frequency) {
+                case OFF -> null;
+                case DAILY -> "0 0 " + hour + " * * *";
+                case WEEKLY -> "0 0 " + hour + " * * MON";
+                case MONTHLY -> "0 0 " + hour + " 1 * *";
+            };
+        }
+    }
 
     public enum FallbackDate {
         NONE,
@@ -64,6 +101,7 @@ public record FreshnessSettings(
                 Map.of(),
                 true,
                 List.of("gov.tw", "edu.tw"),
-                10);
+                10,
+                new Schedule(Frequency.WEEKLY, 3, ScheduleScope.PUBLISHED));
     }
 }

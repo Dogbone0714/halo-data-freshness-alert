@@ -21,6 +21,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class LinkReportStore {
 
     static final String CONFIG_MAP_NAME = "data-freshness-alert-link-reports";
+    static final String STATE_CONFIG_MAP_NAME = "data-freshness-alert-link-check-state";
+    static final String STATE_KEY = "state";
 
     private static final Logger log = LoggerFactory.getLogger(LinkReportStore.class);
 
@@ -55,27 +57,47 @@ public class LinkReportStore {
     }
 
     public Mono<LinkReport> save(LinkReport report) {
-        var json = mapper.writeValueAsString(report);
-        return Mono.defer(() -> client.fetch(ConfigMap.class, CONFIG_MAP_NAME)
+        return put(CONFIG_MAP_NAME, report.postName(), mapper.writeValueAsString(report)).thenReturn(report);
+    }
+
+    public Mono<LinkCheckRunState> getState() {
+        return client.fetch(ConfigMap.class, STATE_CONFIG_MAP_NAME)
+                .mapNotNull(configMap -> configMap.getData() == null ? null : configMap.getData().get(STATE_KEY))
+                .mapNotNull(json -> {
+                    try {
+                        return mapper.readValue(json, LinkCheckRunState.class);
+                    } catch (Exception e) {
+                        log.debug("Ignore malformed link check state: {}", json, e);
+                        return null;
+                    }
+                });
+    }
+
+    public Mono<LinkCheckRunState> saveState(LinkCheckRunState state) {
+        return put(STATE_CONFIG_MAP_NAME, STATE_KEY, mapper.writeValueAsString(state)).thenReturn(state);
+    }
+
+    private Mono<Void> put(String configMapName, String key, String json) {
+        return Mono.defer(() -> client.fetch(ConfigMap.class, configMapName)
                         .flatMap(configMap -> {
                             var data = configMap.getData() == null
                                     ? new HashMap<String, String>()
                                     : new HashMap<>(configMap.getData());
-                            data.put(report.postName(), json);
+                            data.put(key, json);
                             configMap.setData(data);
                             return client.update(configMap);
                         })
                         .switchIfEmpty(Mono.defer(() -> {
                             var configMap = new ConfigMap();
                             var metadata = new Metadata();
-                            metadata.setName(CONFIG_MAP_NAME);
+                            metadata.setName(configMapName);
                             configMap.setMetadata(metadata);
-                            configMap.setData(new HashMap<>(Map.of(report.postName(), json)));
+                            configMap.setData(new HashMap<>(Map.of(key, json)));
                             return client.create(configMap);
                         })))
                 .retryWhen(Retry.backoff(5, Duration.ofMillis(100))
                         .filter(OptimisticLockingFailureException.class::isInstance))
-                .thenReturn(report);
+                .then();
     }
 
     private LinkReport read(String json) {

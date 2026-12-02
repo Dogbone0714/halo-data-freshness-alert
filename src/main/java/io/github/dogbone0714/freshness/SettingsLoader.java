@@ -99,7 +99,18 @@ public class SettingsLoader {
                 Map.copyOf(categoryCycles),
                 bool(links, "officialOnly", d.officialOnly()),
                 List.copyOf(domains),
-                Math.max(1, integer(links, "timeoutSeconds", d.timeoutSeconds())));
+                Math.max(1, integer(links, "timeoutSeconds", d.timeoutSeconds())),
+                new FreshnessSettings.Schedule(
+                        switch (text(links, "scheduleFrequency", "weekly")) {
+                            case "off" -> FreshnessSettings.Frequency.OFF;
+                            case "daily" -> FreshnessSettings.Frequency.DAILY;
+                            case "monthly" -> FreshnessSettings.Frequency.MONTHLY;
+                            default -> FreshnessSettings.Frequency.WEEKLY;
+                        },
+                        Math.min(23, Math.max(0, integer(links, "scheduleHour", d.schedule().hour()))),
+                        "attention".equals(text(links, "scheduleScope", "published"))
+                                ? FreshnessSettings.ScheduleScope.ATTENTION
+                                : FreshnessSettings.ScheduleScope.PUBLISHED));
     }
 
     private static ZoneId zone(String value, ZoneId fallback) {

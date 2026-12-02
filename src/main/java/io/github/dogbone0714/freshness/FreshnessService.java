@@ -16,6 +16,7 @@ import java.util.Objects;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.retry.Retry;
 import run.halo.app.content.ContentWrapper;
@@ -53,11 +54,31 @@ public class FreshnessService {
 
     public record ListResponse(LocalDate today, List<PostFreshnessItem> items) {}
 
-    public Mono<ListResponse> list() {
+    private Flux<Post> activePosts() {
         var options = ListOptions.builder().andQuery(ExtensionUtil.notDeleting()).build();
-        var posts = client.listAll(Post.class, options, ExtensionUtil.defaultSort())
-                .filter(post -> !Post.isRecycled(post.getMetadata()))
-                .collectList();
+        return client.listAll(Post.class, options, ExtensionUtil.defaultSort())
+                .filter(post -> !Post.isRecycled(post.getMetadata()));
+    }
+
+    /** 排程檢查的目標文章：已發布、未設為不需提醒，並依範圍篩選。 */
+    public Flux<String> scheduledTargets(FreshnessSettings settings) {
+        var today = LocalDate.now(settings.zoneId());
+        return activePosts()
+                .filter(Post::isPublished)
+                .filter(post -> {
+                    var status = FreshnessEvaluator.evaluate(post, settings, today).status();
+                    if (status == FreshnessStatus.DISABLED) {
+                        return false;
+                    }
+                    return settings.schedule().scope() == FreshnessSettings.ScheduleScope.PUBLISHED
+                            || status == FreshnessStatus.EXPIRED
+                            || status == FreshnessStatus.DUE_SOON;
+                })
+                .map(FreshnessService::name);
+    }
+
+    public Mono<ListResponse> list() {
+        var posts = activePosts().collectList();
         return Mono.zip(settingsLoader.load(), posts, categoryNames(), linkReportStore.findAll())
                 .map(tuple -> {
                     var settings = tuple.getT1();

@@ -40,6 +40,11 @@
   - 待人工確認（401/403/405/429，或 SSL 憑證鏈不完整——台灣政府網站常見，瀏覽器通常仍可開啟）
   - 失效（404、5xx、找不到主機、逾時）
 - 可一鍵檢查目前清單所有文章的連結；報告保存在 ConfigMap `data-freshness-alert-link-reports`，不會修改文章
+- **排程自動檢查**：預設每週一 03:00（依外掛設定的時區）檢查所有已發布文章，可改為每天、每月 1 日或關閉，範圍也可限定為「已過期與即將到期」
+  - 頁面上方顯示自動檢查設定、上次結果（檢查篇數、含失效連結篇數、待確認數）與下次執行時間
+  - 「立即檢查全站」在伺服器背景執行，不必停留在頁面
+  - 一次檢查一篇文章，避免同時對官方網站送出大量請求
+  - 上次執行時間存在 ConfigMap `data-freshness-alert-link-check-state`：Halo 重新啟動不會重跑；停機錯過的排程恢復後只補跑一次
 - 後台文章列表也會顯示每篇文章的「資料確認日」
 
 ### 權限
@@ -53,7 +58,7 @@
 | 基本設定 | 啟用提示、預設週期（月）、未填確認日時是否以發布時間代替、即將到期提前天數、時區 |
 | 讀者端提示 | 顯示時機、位置、三種提示文字、預設補充說明 |
 | 分類週期 | 依分類指定週期 |
-| 連結檢查 | 是否只檢查官方網域、官方網域清單、逾時秒數 |
+| 連結檢查 | 是否只檢查官方網域、官方網域清單、逾時秒數、排程頻率、執行時段、排程檢查範圍 |
 
 ## 開發
 
@@ -76,6 +81,8 @@
 | POST | `/posts/{name}/mark-reviewed` | 標記已複查，body 可帶 `{"date":"2026-12-01"}`，省略則為今天 |
 | POST | `/posts/{name}/check-links` | 檢查文中連結並保存報告 |
 | GET | `/posts/{name}/link-report` | 取得上次的連結檢查報告 |
+| GET | `/link-checks/-/status` | 排程設定、上次結果、下次執行時間 |
+| POST | `/link-checks/-/run` | 立即在背景執行全站檢查（202；已在執行中則 409） |
 
 ### 專案結構
 ```
@@ -84,7 +91,7 @@ src/main/java/.../freshness/
   FreshnessPostContentHandler 讀者端插入提示
   FreshnessHeadProcessor    注入提示樣式
   FreshnessEndpoint/Service 後台 API
-  link/                     連結擷取、檢查、報告保存
+  link/                     連結擷取、檢查、報告保存、排程（LinkCheckScheduler）
 src/main/resources/extensions/
   annotation-setting.yaml   文章元數據欄位
   settings.yaml             外掛設定表單
