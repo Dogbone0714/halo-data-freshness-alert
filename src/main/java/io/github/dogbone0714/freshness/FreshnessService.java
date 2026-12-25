@@ -91,23 +91,51 @@ public class FreshnessService {
                 });
     }
 
+    /** 依外掛設定時區計算的今天。 */
+    public Mono<LocalDate> today() {
+        return settingsLoader.load().map(settings -> LocalDate.now(settings.zoneId()));
+    }
+
+    /** 單篇文章的時效狀態；文章不存在時回傳 empty。 */
+    public Mono<PostFreshnessItem> find(String postName) {
+        return client.fetch(Post.class, postName)
+                .flatMap(post -> settingsLoader.load().flatMap(settings -> toItem(post, settings)));
+    }
+
     public Mono<PostFreshnessItem> markReviewed(String postName, LocalDate date) {
         return settingsLoader.load().flatMap(settings -> {
             var reviewedDate = date != null ? date : LocalDate.now(settings.zoneId());
-            return Mono.defer(() -> client.get(Post.class, postName).flatMap(post -> {
-                        var annotations = post.getMetadata().getAnnotations() == null
-                                ? new HashMap<String, String>()
-                                : new HashMap<>(post.getMetadata().getAnnotations());
-                        annotations.put(FreshnessAnnotations.VERIFIED_DATE, reviewedDate.toString());
-                        post.getMetadata().setAnnotations(annotations);
-                        return client.update(post);
-                    }))
-                    .retryWhen(Retry.backoff(5, Duration.ofMillis(100))
-                            .filter(OptimisticLockingFailureException.class::isInstance))
-                    .flatMap(post -> Mono.zip(categoryNames(), linkReportStore.findAll())
-                            .map(t -> toItem(post, settings, LocalDate.now(settings.zoneId()), t.getT1(),
-                                    t.getT2().get(postName))));
+            return updateAnnotations(
+                    postName, Map.of(FreshnessAnnotations.VERIFIED_DATE, reviewedDate.toString()));
         });
+    }
+
+    /** 更新文章的時效 annotations（只覆寫傳入的鍵，空字串代表清除），標題、內文與發布狀態不受影響。 */
+    public Mono<PostFreshnessItem> updateAnnotations(String postName, Map<String, String> changes) {
+        return settingsLoader.load().flatMap(settings -> Mono.defer(
+                        () -> client.get(Post.class, postName).flatMap(post -> {
+                            var annotations = post.getMetadata().getAnnotations() == null
+                                    ? new HashMap<String, String>()
+                                    : new HashMap<>(post.getMetadata().getAnnotations());
+                            changes.forEach((key, value) -> {
+                                if (value.isEmpty()) {
+                                    annotations.remove(key);
+                                } else {
+                                    annotations.put(key, value);
+                                }
+                            });
+                            post.getMetadata().setAnnotations(annotations);
+                            return client.update(post);
+                        }))
+                .retryWhen(Retry.backoff(5, Duration.ofMillis(100))
+                        .filter(OptimisticLockingFailureException.class::isInstance))
+                .flatMap(post -> toItem(post, settings)));
+    }
+
+    private Mono<PostFreshnessItem> toItem(Post post, FreshnessSettings settings) {
+        return Mono.zip(categoryNames(), linkReportStore.findAll())
+                .map(t -> toItem(post, settings, LocalDate.now(settings.zoneId()), t.getT1(),
+                        t.getT2().get(name(post))));
     }
 
     public Mono<LinkReport> checkLinks(String postName) {

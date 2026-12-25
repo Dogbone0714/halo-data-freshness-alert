@@ -63,14 +63,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--ui-color-overlay, rgba(15, 23, 42, 0.45));
 }
 .fd-panel {
   display: flex;
   flex-direction: column;
   width: 100%;
   max-height: calc(100vh - 32px);
-  background: #fff;
+  background: var(--ui-color-surface-elevated, #fff);
   border-radius: 8px;
   box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
   outline: none;
@@ -82,13 +82,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--ui-color-border, #f1f5f9);
 }
 .fd-title {
   min-width: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ui-color-foreground, #0f172a);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -101,14 +101,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  color: #64748b;
+  color: var(--ui-color-foreground-muted, #64748b);
   cursor: pointer;
   background: transparent;
   border: 0;
 }
 .fd-close:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--ui-color-surface-muted, #f1f5f9);
+  color: var(--ui-color-foreground, #0f172a);
 }
 .fd-body {
   flex: 1 1 auto;
@@ -119,6 +119,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 .fd-footer {
   flex: none;
   padding: 12px 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--ui-color-border, #f1f5f9);
 }
 </style>
