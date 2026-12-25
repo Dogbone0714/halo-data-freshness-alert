@@ -88,11 +88,11 @@ const summary = computed(() => {
   justify-content: space-between;
   gap: 8px 16px;
   padding: 10px 16px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  background: var(--ui-color-surface, #fff);
+  border: 1px solid var(--ui-color-border, #e5e7eb);
   border-radius: 8px;
   font-size: 13px;
-  color: #475569;
+  color: var(--ui-color-foreground-secondary, #475569);
 }
 .schedule-bar__info {
   display: flex;
@@ -104,12 +104,12 @@ const summary = computed(() => {
 .schedule-bar__badge {
   padding: 2px 10px;
   border-radius: 999px;
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--ui-color-info-soft, #eff6ff);
+  color: var(--ui-color-info, #1d4ed8);
   font-weight: 500;
 }
 .schedule-bar__badge--off {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--ui-color-surface-muted, #f1f5f9);
+  color: var(--ui-color-foreground-muted, #64748b);
 }
 </style>

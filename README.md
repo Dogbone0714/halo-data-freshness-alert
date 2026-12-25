@@ -2,7 +2,7 @@
 
 政府規定、招生簡章、補助辦法每年都會改。這個外掛讓每篇文章記錄「資料確認日」和「建議複查週期」，過期時自動在文章頂端提醒讀者，並在後台集中列出需要複查的文章、檢查文中的官方連結是否還連得上。
 
-- 適用版本：Halo **2.27.0** 以上
+- 適用版本：Halo **2.27.0** 以上（已驗證 2.28.1，後台支援 2.28 的深色主題）
 - 外掛名稱：`data-freshness-alert`
 
 ## 功能
@@ -72,6 +72,28 @@
 | 連結檢查 | 是否只檢查官方網域、官方網域清單、逾時秒數、排程頻率、執行時段、排程檢查範圍 |
 | 失效連結通知 | 是否發送、通知時機（只通知新的／每次）、通知文章作者、另外通知的使用者 |
 
+## MCP 工具（讓 Claude 等 AI 呼叫）
+
+搭配 Halo 官方 [MCP Server](https://github.com/halo-dev/plugin-mcp-server) 插件 1.3.0 以上（Halo 2.28 已內建），本插件會自動提供以下工具。未安裝或停用 MCP Server 時，其他功能不受影響。
+
+| 對外工具名稱 | 用途 | 類型 |
+| --- | --- | --- |
+| `data-freshness-alert__list_posts` | 依時效狀態、關鍵字、是否有失效連結列出文章 | 唯讀 |
+| `data-freshness-alert__get_post` | 單篇文章的時效與完整連結報告 | 唯讀 |
+| `data-freshness-alert__mark_reviewed` | 更新資料確認日（預設今天，不可為未來日期） | 寫入 |
+| `data-freshness-alert__update_review_settings` | 設定複查週期、時效提示補充說明 | 寫入 |
+| `data-freshness-alert__check_post_links` | 立即檢查單篇文章的連結 | 寫入報告 |
+| `data-freshness-alert__get_link_check_status` | 全站檢查的排程、進度與上次結果 | 唯讀 |
+| `data-freshness-alert__run_site_link_check` | 在背景檢查全站（可能發送站內通知） | 寫入報告 |
+
+只想讓 AI 查詢的話，不要勾選寫入類的工具。
+
+設定方式：Halo 後台 → **工具 → MCP 服務** → 編輯存取金鑰，勾選上面的工具並儲存。新工具**不會**自動加入既有金鑰（允許全部工具的金鑰除外）。
+
+同一把金鑰勾選的工具都在同一個 MCP 端點上，AI 可以把多個插件的工具串起來用，例如：
+
+> 「找出過期的文章，檢查連結，幫我更新內容後標記已複查。」→ `list_posts` → `check_post_links` → 內建的 `halo_update_post` → `mark_reviewed`
+
 ## 開發
 
 需要 JDK 21、Node.js 20+、pnpm。
@@ -103,6 +125,7 @@ src/main/java/.../freshness/
   FreshnessPostContentHandler 讀者端插入提示
   FreshnessHeadProcessor    注入提示樣式
   FreshnessEndpoint/Service 後台 API
+  mcp/                      MCP 工具
   link/                     連結擷取、檢查、報告保存、排程（LinkCheckScheduler）、通知（BrokenLinkNotifier）
 src/main/resources/extensions/
   annotation-setting.yaml   文章元數據欄位

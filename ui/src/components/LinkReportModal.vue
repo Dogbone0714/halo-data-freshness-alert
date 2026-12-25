@@ -87,7 +87,7 @@ const sorted = computed(() =>
 .freshness-report__meta {
   margin: 0 0 12px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--ui-color-foreground-muted, #64748b);
 }
 .freshness-report__table {
   width: 100%;
@@ -97,13 +97,13 @@ const sorted = computed(() =>
 .freshness-report__table th {
   text-align: left;
   font-weight: 500;
-  color: #64748b;
+  color: var(--ui-color-foreground-muted, #64748b);
   padding: 8px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--ui-color-border, #e5e7eb);
 }
 .freshness-report__table td {
   padding: 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--ui-color-border, #f1f5f9);
   vertical-align: top;
 }
 .freshness-report__status {
@@ -113,15 +113,15 @@ const sorted = computed(() =>
   word-break: break-all;
 }
 .freshness-report__link a {
-  color: #2563eb;
+  color: var(--ui-color-info, #2563eb);
 }
 .freshness-report__text {
   font-weight: 500;
-  color: #0f172a;
+  color: var(--ui-color-foreground, #0f172a);
   margin-bottom: 2px;
 }
 .freshness-report__redirect {
-  color: #64748b;
+  color: var(--ui-color-foreground-muted, #64748b);
   font-size: 12px;
   margin-top: 2px;
 }
@@ -132,12 +132,12 @@ const sorted = computed(() =>
   gap: 2px;
 }
 .freshness-report__error {
-  color: #b91c1c;
+  color: var(--ui-color-danger, #b91c1c);
   white-space: normal;
   max-width: 220px;
 }
 .freshness-report__ms {
-  color: #94a3b8;
+  color: var(--ui-color-foreground-subtle, #94a3b8);
   font-size: 12px;
 }
 </style>
